@@ -15,7 +15,7 @@
 t_heap heap = {NULL, NULL, NULL, 0};
 pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
-static void *allocate(t_zone_type type, size_t size)
+static void *allocate(t_zone_type type, size_t size, size_t requested)
 {
 	t_zone *zone;
 	t_block *block;
@@ -30,21 +30,26 @@ static void *allocate(t_zone_type type, size_t size)
 	}
 	split_block(block, size);
 	block->is_free = 0;
+	block->requested_size = requested;
 	update_max_free_size(zone);
 	return (char *)block + BLOCK_HDR;
 }
 
-static void *large_allocation(size_t size)
+static void *large_allocation(size_t size, size_t requested)
 {
 	t_zone *zone = need_init(ZONE_LARGE, size);
 	if (!zone) {
 		return NULL;
 	}
+	zone->blocks->requested_size = requested;
 	return (char *)zone->blocks + BLOCK_HDR;
 }
 
 void *malloc_impl(size_t size)
 {
+	size_t requested;
+
+	requested = size;
 	if (size == 0) {
 		size = 1;
 	}
@@ -57,11 +62,11 @@ void *malloc_impl(size_t size)
 	size = ALIGN16(size);
 
 	if (size <= T_MAX_SIZE) {
-		return allocate(ZONE_TINY, size);
+		return allocate(ZONE_TINY, size, requested);
 	} else if (size <= S_MAX_SIZE) {
-		return allocate(ZONE_SMALL, size);
+		return allocate(ZONE_SMALL, size, requested);
 	} else {
-		return large_allocation(size);
+		return large_allocation(size, requested);
 	}
 }
 

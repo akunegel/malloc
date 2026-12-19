@@ -14,9 +14,9 @@ static size_t print_zone(t_zone *zone)
 		{
 			ft_printf("%p - %p : %zu bytes\n",
 				(void *)((char *)block + BLOCK_HDR),
-				(void *)((char *)block + BLOCK_HDR + block->size),
-				block->size);
-			total += block->size;
+				(void *)((char *)block + BLOCK_HDR + block->requested_size),
+				block->requested_size);
+			total += block->requested_size;
 		}
 		block = block->next;
 	}

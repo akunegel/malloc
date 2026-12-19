@@ -46,6 +46,7 @@ typedef struct s_block
 	struct s_block	*next;
 	struct s_block	*prev;
 	struct s_zone	*zone;
+	size_t			requested_size;
 }				t_block;
 
 typedef struct s_zone

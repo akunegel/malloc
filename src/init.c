@@ -27,6 +27,7 @@ static t_block *create_first_block(size_t size, t_zone_type type, t_zone *zone)
 	block->prev = NULL;
 	block->zone = zone;
 	block->size = size - ZONE_HDR - BLOCK_HDR;
+	block->requested_size = 0;
 	zone->max_free_size = block->size;
 
 	return block;

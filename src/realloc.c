@@ -33,6 +33,8 @@ static void merge_next(t_block *block)
 
 static void *realloc_impl(void *ptr, size_t size)
 {
+	size_t requested;
+
 	if (!ptr)
 		return malloc_impl(size);
 	if (size == 0) {
@@ -45,6 +47,7 @@ static void *realloc_impl(void *ptr, size_t size)
 		return NULL;
 	}
 
+	requested = size;
 	size = ALIGN16(size);
 
 	t_zone *zone = find_zone(ptr);
@@ -67,6 +70,7 @@ static void *realloc_impl(void *ptr, size_t size)
 			split_block(b, size);
 			update_max_free_size(zone);
 		}
+		b->requested_size = requested;
 		return (char *)b + BLOCK_HDR;
 	}
 
@@ -75,9 +79,10 @@ static void *realloc_impl(void *ptr, size_t size)
 		merge_next(b);
 		split_block(b, size);
 		update_max_free_size(zone);
+		b->requested_size = requested;
 		return (char *)b + BLOCK_HDR;
 	} else {
-		void *new = malloc_impl(size);
+		void *new = malloc_impl(requested);
 		if (!new)
 			return NULL;
 		copy_bytes(new, ptr, b->size < size ? b->size : size);

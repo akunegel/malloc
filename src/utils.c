@@ -61,6 +61,7 @@ void split_block(t_block *block, size_t size)
 	rest->next = block->next;
 	rest->prev = block;
 	rest->zone = block->zone;
+	rest->requested_size = 0;
 	if (block->next)
 		block->next->prev = rest;
 	block->next = rest;
