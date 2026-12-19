@@ -350,6 +350,77 @@ static void	test_edges(void)
 	check(zone_count(heap.tiny) == 0, "all TINY zones are released after churn");
 }
 
+static void	test_realloc(void)
+{
+	void			*p;
+	void			*q;
+	void			*r;
+	unsigned char	*b;
+	size_t			i;
+
+	ft_printf("-- realloc --\n");
+	p = malloc(32);
+	check(p != NULL, "realloc setup malloc(32) succeeds");
+	if (p)
+	{
+		b = p;
+		i = 0;
+		while (i < 32)
+		{
+			b[i] = (unsigned char)(i + 1);
+			i++;
+		}
+		q = realloc(p, 64);
+		check(q != NULL, "realloc grows a TINY allocation");
+		if (q)
+		{
+			b = q;
+			i = 0;
+			while (i < 32 && b[i] == (unsigned char)(i + 1))
+				i++;
+			check(i == 32, "realloc growth preserves TINY contents");
+			check(((uintptr_t)q & 15) == 0, "realloc growth stays aligned");
+			memset(q, 0x33, 64);
+			free(q);
+		}
+		else
+			free(p);
+	}
+	check(zone_count(heap.tiny) == 0 && zone_count(heap.small) == 0
+		&& zone_count(heap.large) == 0,
+		"realloc growth leaves no zone behind");
+	p = malloc(96);
+	check(p != NULL, "realloc setup malloc(96) succeeds");
+	if (p)
+	{
+		memset(p, 0x5A, 96);
+		q = realloc(p, 16);
+		check(q == p, "realloc shrink keeps the same TINY pointer");
+		check(q && block_of(q)->size == 16,
+			"realloc shrink updates the TINY block size");
+		check(q && ((unsigned char *)q)[15] == 0x5A,
+			"realloc shrink preserves TINY data");
+		r = malloc(64);
+		check(r != NULL, "malloc succeeds from the recycled TINY tail");
+		if (r)
+			memset(r, 0x44, 64);
+		free(q);
+		free(r);
+	}
+	check(zone_count(heap.tiny) == 0 && zone_count(heap.small) == 0
+		&& zone_count(heap.large) == 0,
+		"realloc shrink recycles its tail and releases the zone");
+	q = realloc(NULL, 0);
+	check(q != NULL, "realloc(NULL, 0) behaves like malloc(0)");
+	if (q)
+	{
+		check(zone_of(q) && zone_of(q)->type == ZONE_TINY,
+			"realloc(NULL, 0) lives in TINY");
+		free(q);
+	}
+	check(zone_count(heap.tiny) == 0, "realloc(NULL, 0) memory can be freed");
+}
+
 int	main(void)
 {
 	ft_printf("== TINY TESTS ==\n");
@@ -358,6 +429,7 @@ int	main(void)
 	test_release_middle_zone();
 	test_defrag();
 	test_usable_size();
+	test_realloc();
 	test_edges();
 	ft_printf("== RESULT: %d passed, %d failed ==\n", g_ok, g_ko);
 	return (g_ko != 0);

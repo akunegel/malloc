@@ -3,7 +3,7 @@
 /*                                                        :::      ::::::::   */
 /*   realloc.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: akunegel <marvin@42.fr>                     +#+  +:+       +#+       */
+/*   By: akunegel <marvin@42.fr>                     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/02 16:39:38 by elotana           #+#    #+#             */
 /*   Updated: 2026/10/02 16:39:43 by elotana          ###   ########.fr       */
@@ -20,8 +20,21 @@ static void copy_bytes(void *dst, void *src, size_t n)
 		*d++ = *s++;
 }
 
+static void merge_next(t_block *block)
+{
+	t_block *next;
+
+	next = block->next;
+	block->size += BLOCK_HDR + next->size;
+	block->next = next->next;
+	if (block->next)
+		block->next->prev = block;
+}
+
 static void *realloc_impl(void *ptr, size_t size)
 {
+	if (!ptr)
+		return malloc_impl(size);
 	if (size == 0) {
 		free_impl(ptr);
 		errno = EINVAL;
@@ -33,9 +46,6 @@ static void *realloc_impl(void *ptr, size_t size)
 	}
 
 	size = ALIGN16(size);
-
-	if (!ptr)
-		return malloc_impl(size);
 
 	t_zone *zone = find_zone(ptr);
 	if (!zone) {
@@ -51,17 +61,18 @@ static void *realloc_impl(void *ptr, size_t size)
 		return NULL;
 
 	if (b->size >= size) {
+		if (b->size > size) {
+			if (b->next && b->next->is_free)
+				merge_next(b);
+			split_block(b, size);
+			update_max_free_size(zone);
+		}
 		return (char *)b + BLOCK_HDR;
 	}
 
 	if (b->next && b->next->is_free &&
 		b->size + BLOCK_HDR + b->next->size >= size) {
-		t_block *n = b->next;
-		b->size += BLOCK_HDR + n->size;
-		b->next = n->next;
-		if (b->next) {
-			b->next->prev = b;
-		}
+		merge_next(b);
 		split_block(b, size);
 		update_max_free_size(zone);
 		return (char *)b + BLOCK_HDR;

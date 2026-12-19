@@ -11,10 +11,12 @@
 /* ************************************************************************** */
 
 #include "ft_printf.h"
+#include <stdint.h>
 
 int	ft_type(va_list *test, const char type)
 {
-	int	taille;
+	int		taille;
+	void	*ptr;
 
 	taille = 0;
 	if (type == 'c')
@@ -23,8 +25,9 @@ int	ft_type(va_list *test, const char type)
 		taille += ft_s(va_arg(*test, char *));
 	else if (type == 'p')
 	{
+		ptr = va_arg(*test, void *);
 		ft_putstr_fd("0x", 1);
-		taille += ft_hexa_min(va_arg(*test, unsigned long long)) + 2;
+		taille += ft_hexa_min((unsigned long long)(uintptr_t)ptr) + 2;
 	}
 	else if (type == 'd')
 		taille += ft_du(va_arg(*test, int));
@@ -52,17 +55,22 @@ int	ft_printf(const char *str, ...)
 	va_start(test, str);
 	while (str[i])
 	{
-		if (str[i] == '%')
+		if (str[i] == '%' && str[i + 1] == 'z' && str[i + 2] == 'u')
+		{
+			taille += ft_zu(va_arg(test, size_t));
+			i += 3;
+		}
+		else if (str[i] == '%')
 		{
 			taille += ft_type(&test, str[i + 1]);
-			i++;
+			i += 2;
 		}
 		else
 		{
 			ft_putchar(str[i]);
 			taille++;
+			i++;
 		}
-		i++;
 	}
 	va_end(test);
 	return (taille);

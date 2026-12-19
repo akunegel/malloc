@@ -271,6 +271,68 @@ static void	test_edges(void)
 	check(zone_count(heap.large) == 0, "large zones released");
 }
 
+static void	test_realloc(void)
+{
+	void			*p;
+	void			*q;
+	unsigned char	*b;
+	size_t			i;
+
+	ft_printf("-- realloc --\n");
+	p = malloc(2000);
+	check(p != NULL, "realloc setup malloc(2000) succeeds");
+	if (p)
+	{
+		memset(p, 0x31, 2000);
+		q = realloc(p, 16000);
+		check(q != NULL, "realloc grows a LARGE allocation");
+		if (q)
+		{
+			check(zone_count(heap.large) == 1,
+				"realloc growth replaces the LARGE zone");
+			b = q;
+			i = 0;
+			while (i < 2000 && b[i] == 0x31)
+				i++;
+			check(i == 2000, "realloc growth preserves LARGE contents");
+			memset(q, 0x32, 16000);
+			free(q);
+		}
+		else
+			free(p);
+	}
+	check(zone_count(heap.large) == 0,
+		"realloc growth releases the old LARGE zone");
+	p = malloc(8192);
+	check(p != NULL, "realloc setup malloc(8192) succeeds");
+	if (p)
+	{
+		memset(p, 0x5A, 1500);
+		q = realloc(p, 1500);
+		check(q == p, "realloc shrink keeps the same LARGE pointer");
+		check(q && block_of(q)->size == ALIGN16(1500),
+			"realloc shrink updates the LARGE block size");
+		check(q && ((unsigned char *)q)[1499] == 0x5A,
+			"realloc shrink preserves LARGE data");
+		free(q);
+	}
+	check(zone_count(heap.large) == 0,
+		"realloc shrink recycles the LARGE tail and releases its zone");
+	q = realloc(NULL, 4096);
+	check(q && zone_of(q) && zone_of(q)->type == ZONE_LARGE,
+		"realloc(NULL, 4096) creates a LARGE allocation");
+	free(q);
+	check(zone_count(heap.large) == 0, "realloc(NULL, 4096) memory is freed");
+	p = malloc(2048);
+	check(p != NULL, "realloc(ptr, 0) setup succeeds");
+	if (p)
+	{
+		q = realloc(p, 0);
+		check(q == NULL, "realloc(ptr, 0) returns NULL");
+	}
+	check(zone_count(heap.large) == 0, "realloc(ptr, 0) releases LARGE zone");
+}
+
 int	main(void)
 {
 	ft_printf("== LARGE TESTS ==\n");
@@ -278,6 +340,7 @@ int	main(void)
 	test_isolated_zone();
 	test_usable_size();
 	test_free_orders();
+	test_realloc();
 	test_edges();
 	ft_printf("== RESULT: %d passed, %d failed ==\n", g_ok, g_ko);
 	return (g_ko != 0);

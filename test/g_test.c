@@ -184,6 +184,71 @@ static void	test_show_alloc_mem(void)
 		&& zone_count(heap.large) == 0, "heap is clean after show_alloc_mem");
 }
 
+static void	test_realloc_edges(void)
+{
+	void				*p;
+	void				*q;
+	unsigned char		*b;
+	volatile uintptr_t	stack_addr;
+	size_t				i;
+	int					x;
+
+	ft_printf("-- realloc edges --\n");
+	q = realloc(NULL, 0);
+	check(q != NULL, "realloc(NULL, 0) returns a usable pointer");
+	if (q)
+	{
+		check(zone_of(q) && zone_of(q)->type == ZONE_TINY,
+			"realloc(NULL, 0) lives in TINY");
+		*(char *)q = 42;
+		check(*(char *)q == 42, "realloc(NULL, 0) is writable");
+		free(q);
+	}
+	check(zone_count(heap.tiny) == 0 && zone_count(heap.small) == 0
+		&& zone_count(heap.large) == 0,
+		"realloc(NULL, 0) memory is cleanly freed");
+	q = realloc(NULL, 64);
+	check(q != NULL, "realloc(NULL, 64) behaves like malloc(64)");
+	if (q)
+	{
+		memset(q, 0x55, 64);
+		free(q);
+	}
+	check(zone_count(heap.tiny) == 0, "realloc(NULL, 64) memory is freed");
+	q = realloc(NULL, SIZE_MAX);
+	check(q == NULL, "realloc(NULL, SIZE_MAX) returns NULL");
+	p = malloc(64);
+	check(p != NULL, "realloc failure setup succeeds");
+	if (p)
+	{
+		memset(p, 0x5A, 64);
+		q = realloc(p, SIZE_MAX - 4096);
+		check(q == NULL, "realloc with an overflowing size returns NULL");
+		b = p;
+		i = 0;
+		while (i < 64 && b[i] == 0x5A)
+			i++;
+		check(i == 64, "failed realloc leaves the original block intact");
+		free(p);
+	}
+	p = malloc(64);
+	check(p != NULL, "realloc(ptr, 0) setup succeeds");
+	if (p)
+	{
+		q = realloc(p, 0);
+		check(q == NULL, "realloc(ptr, 0) returns NULL");
+	}
+	check(zone_count(heap.tiny) == 0,
+		"realloc(ptr, 0) frees the original allocation");
+	x = 0;
+	stack_addr = (uintptr_t)&x;
+	q = realloc((void *)stack_addr, 64);
+	check(q == NULL, "realloc of a non-heap pointer returns NULL");
+	check(zone_count(heap.tiny) == 0 && zone_count(heap.small) == 0
+		&& zone_count(heap.large) == 0,
+		"invalid realloc leaves all zones untouched");
+}
+
 int	main(void)
 {
 	ft_printf("== GENERAL TESTS ==\n");
@@ -192,6 +257,7 @@ int	main(void)
 	test_double_free();
 	test_free_after_release();
 	test_show_alloc_mem();
+	test_realloc_edges();
 	ft_printf("== RESULT: %d passed, %d failed ==\n", g_ok, g_ko);
 	return (g_ko != 0);
 }

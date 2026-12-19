@@ -15,6 +15,7 @@
 
 # include <unistd.h>
 # include <stdarg.h>
+# include <stddef.h>
 
 int		ft_printf(const char *str, ...);
 int		ft_type(va_list *test, const char type);
@@ -23,6 +24,7 @@ int		ft_s(char *str);
 int		ft_pourcent(void);
 int		ft_du(int nb);
 int		ft_d(unsigned int nb);
+int		ft_zu(size_t nb);
 int		ft_hexa_min(unsigned long long nb);
 int		ft_hex_maj(unsigned int nb);
 int		ft_putchar(char c);

@@ -12,9 +12,10 @@ static size_t print_zone(t_zone *zone)
 	{
 		if (!block->is_free)
 		{
-			ft_printf("%p - %p : %u bytes\n", (char *)block + BLOCK_HDR,
-					  (char *)block + BLOCK_HDR + block->size,
-					  (unsigned int)block->size);
+			ft_printf("%p - %p : %zu bytes\n",
+				(void *)((char *)block + BLOCK_HDR),
+				(void *)((char *)block + BLOCK_HDR + block->size),
+				block->size);
 			total += block->size;
 		}
 		block = block->next;
@@ -22,34 +23,46 @@ static size_t print_zone(t_zone *zone)
 	return (total);
 }
 
-static size_t print_type(t_zone *zone, char *name)
+static int next_zone_index(t_zone **zones)
 {
-	size_t	total;
+	int		best;
+	int		i;
 
-	total = 0;
-	if (!zone)
+	best = -1;
+	i = 0;
+	while (i < 3)
 	{
-		ft_printf("%s : 0x0\n", name);
-		return (0);
+		if (zones[i] && (best < 0
+				|| (uintptr_t)zones[i] < (uintptr_t)zones[best]))
+			best = i;
+		i++;
 	}
-	while (zone)
-	{
-		ft_printf("%s : %p\n", name, (void *)zone);
-		total += print_zone(zone);
-		zone = zone->next;
-	}
-	return (total);
+	return (best);
 }
 
 void show_alloc_mem(void)
 {
-	pthread_mutex_lock(&g_lock);
+	char	*names[3];
 	size_t	total;
+	t_zone	*zones[3];
+	int		best;
 
+	pthread_mutex_lock(&g_lock);
+	zones[0] = heap.tiny;
+	zones[1] = heap.small;
+	zones[2] = heap.large;
+	names[0] = "TINY";
+	names[1] = "SMALL";
+	names[2] = "LARGE";
 	total = 0;
-	total += print_type(heap.tiny, "TINY");
-	total += print_type(heap.small, "SMALL");
-	total += print_type(heap.large, "LARGE");
-	ft_printf("Total : %u bytes\n", (unsigned int)total);
+	best = next_zone_index(zones);
+	while (best >= 0)
+	{
+		ft_printf("%s : %p\n", names[best], (void *)zones[best]);
+		total += print_zone(zones[best]);
+		zones[best] = zones[best]->next;
+		best = next_zone_index(zones);
+	}
+	ft_printf("Total : %zu bytes\n", total);
 	pthread_mutex_unlock(&g_lock);
 }

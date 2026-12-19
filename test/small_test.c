@@ -336,6 +336,88 @@ static void	test_edges(void)
 	check(zone_count(heap.small) == 0, "all SMALL zones are released after churn");
 }
 
+static void	test_realloc(void)
+{
+	void			*p;
+	void			*q;
+	void			*guard;
+	unsigned char	*b;
+	size_t			i;
+
+	ft_printf("-- realloc --\n");
+	p = malloc(256);
+	check(p != NULL, "realloc setup malloc(256) succeeds");
+	if (p)
+	{
+		memset(p, 0x21, 256);
+		q = realloc(p, 512);
+		check(q != NULL, "realloc grows a SMALL allocation");
+		if (q)
+		{
+			b = q;
+			i = 0;
+			while (i < 256 && b[i] == 0x21)
+				i++;
+			check(i == 256, "realloc growth preserves SMALL contents");
+			memset(q, 0x42, 512);
+			free(q);
+		}
+		else
+			free(p);
+	}
+	check(zone_count(heap.small) == 0 && zone_count(heap.large) == 0,
+		"SMALL realloc growth releases its zone");
+	p = malloc(1024);
+	check(p != NULL, "realloc setup malloc(1024) succeeds");
+	if (p)
+	{
+		memset(p, 0x5A, 1024);
+		q = realloc(p, 200);
+		check(q == p, "realloc shrink keeps the same SMALL pointer");
+		check(q && block_of(q)->size == ALIGN16(200),
+			"realloc shrink updates the SMALL block size");
+		check(q && ((unsigned char *)q)[199] == 0x5A,
+			"realloc shrink preserves SMALL data");
+		guard = malloc(600);
+		check(guard != NULL, "malloc succeeds from the recycled SMALL tail");
+		if (guard)
+			memset(guard, 0x44, 600);
+		free(q);
+		free(guard);
+	}
+	check(zone_count(heap.small) == 0 && zone_count(heap.large) == 0,
+		"realloc shrink recycles its tail and releases the zone");
+	p = malloc(256);
+	guard = malloc(256);
+	check(p && guard, "realloc blocked-growth setup succeeds");
+	if (p && guard)
+	{
+		memset(p, 0x77, 256);
+		q = realloc(p, 2048);
+		check(q && zone_of(q) && zone_of(q)->type == ZONE_LARGE,
+			"realloc moves SMALL to LARGE when growth is blocked");
+		if (q)
+		{
+			b = q;
+			i = 0;
+			while (i < 256 && b[i] == 0x77)
+				i++;
+			check(i == 256, "realloc SMALL->LARGE preserves contents");
+			free(q);
+		}
+		else
+			free(p);
+		free(guard);
+	}
+	else
+	{
+		free(p);
+		free(guard);
+	}
+	check(zone_count(heap.small) == 0 && zone_count(heap.large) == 0,
+		"realloc SMALL->LARGE releases both zones");
+}
+
 int	main(void)
 {
 	ft_printf("== SMALL TESTS ==\n");
@@ -344,6 +426,7 @@ int	main(void)
 	test_release_middle_zone();
 	test_defrag();
 	test_usable_size();
+	test_realloc();
 	test_edges();
 	ft_printf("== RESULT: %d passed, %d failed ==\n", g_ok, g_ko);
 	return (g_ko != 0);

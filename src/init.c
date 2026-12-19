@@ -48,7 +48,7 @@ static void add_zone(t_zone *zone, t_zone_type type, size_t size)
 	zone->blocks = create_first_block(size, type, zone);
 	tmp = *head;
 
-	if (!tmp || zone < tmp) {
+	if (!tmp || (uintptr_t)zone < (uintptr_t)tmp) {
 		zone->next = tmp;
 		if (tmp)
 			tmp->prev = zone;
@@ -56,7 +56,7 @@ static void add_zone(t_zone *zone, t_zone_type type, size_t size)
 		return;
 	}
 
-	while (tmp->next && tmp->next < zone)
+	while (tmp->next && (uintptr_t)tmp->next < (uintptr_t)zone)
 		tmp = tmp->next;
 	zone->next = tmp->next;
 	zone->prev = tmp;
@@ -79,8 +79,8 @@ t_zone *need_init(t_zone_type type, size_t size)
 		size = ROUND_PAGE(size + BLOCK_HDR + ZONE_HDR);
 	}
 
-	zone =
-		mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+	zone = mmap(NULL, size, PROT_READ | PROT_WRITE,
+			MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
 	if (zone == MAP_FAILED) {
 		errno = ENOMEM;
 		return NULL;

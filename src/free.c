@@ -15,11 +15,11 @@
 t_zone *find_zone(void *ptr)
 {
 	t_zone *lists[3] = {heap.tiny, heap.small, heap.large};
-	char *p = (char *)ptr;
+	uintptr_t p = (uintptr_t)ptr;
 
 	for (int i = 0; i < 3; i++) {
 		for (t_zone *z = lists[i]; z; z = z->next) {
-			if (p >= (char *)z && p < (char *)z + z->zone_size)
+			if (p >= (uintptr_t)z && p < (uintptr_t)z + z->zone_size)
 				return z;
 		}
 	}

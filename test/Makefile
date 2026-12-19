@@ -5,7 +5,7 @@
 ROOT := ..
 
 CC       := cc
-CFLAGS   := -Wall -g -fno-builtin-malloc
+CFLAGS   := -Wall -g -fno-builtin-malloc -fno-builtin-realloc
 CPPFLAGS := -I$(ROOT)/inc -I$(ROOT)/ft_printf
 
 # --- library sources (malloc module) --------------------------------------- #
@@ -13,6 +13,7 @@ LIB_MALLOC := \
 	$(ROOT)/src/free.c \
 	$(ROOT)/src/init.c \
 	$(ROOT)/src/malloc.c \
+	$(ROOT)/src/realloc.c \
 	$(ROOT)/src/show_alloc_mem.c \
 	$(ROOT)/src/utils.c
 
