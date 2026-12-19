@@ -5,7 +5,7 @@ NAME     := libft_malloc_$(HOSTTYPE).so
 LINK     := libft_malloc.so
 
 CC       := gcc
-CFLAGS   := -Wall -Wextra -Werror
+CFLAGS   := -Wall -Wextra -Werror -pthread -fPIC
 CPPFLAGS := -Iinc -Ift_printf
 SHARED   := -shared -fPIC
 

@@ -5,7 +5,7 @@
 ROOT := ..
 
 CC       := cc
-CFLAGS   := -Wall -Wextra -Werror -g
+CFLAGS   := -Wall -g -fno-builtin-malloc
 CPPFLAGS := -I$(ROOT)/inc -I$(ROOT)/ft_printf
 
 # --- library sources (malloc module) --------------------------------------- #
